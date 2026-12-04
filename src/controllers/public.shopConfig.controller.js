@@ -68,10 +68,18 @@ async function getHero(req, res) {
     const [rows] = await sequelize.query(
       `SELECT value_json FROM shop_settings WHERE \`key\`='hero' LIMIT 1`
     );
-    const slides = slidesPublicos(rows?.[0]?.value_json ?? null, new Date());
-    return res.json({ ok: true, slides });
+    const raw = rows?.[0]?.value_json ?? null;
+    const slides = slidesPublicos(raw, new Date());
+    // ¿El banner navideño ya está cargado en el backoffice (visible o pausado)?
+    // Si no, la tienda lo muestra igual en su temporada; si sí, manda el backoffice.
+    let txt = "";
+    try {
+      txt = typeof raw === "string" ? raw : JSON.stringify(raw || {});
+    } catch (_) {}
+    const navidadCargado = txt.includes("promos-navidenas");
+    return res.json({ ok: true, slides, navidadCargado });
   } catch (e) {
-    return res.json({ ok: true, slides: [] });
+    return res.json({ ok: true, slides: [], navidadCargado: false });
   }
 }
 
