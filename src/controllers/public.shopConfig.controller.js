@@ -15,6 +15,7 @@
 
 const { sequelize } = require("../models");
 const { resolveMode, isConfigured } = require("../services/mercadopago.service");
+const { slidesPublicos } = require("../services/shopHero.service");
 
 function safeStr(v) {
   return String(v ?? "").trim();
@@ -58,4 +59,20 @@ async function getPaymentsConfig(req, res) {
   }
 }
 
-module.exports = { getPaymentsConfig };
+// GET /api/v1/public/shop/hero
+// Banner principal: solo slides activos y vigentes, ordenados. No escribe en la
+// base y nunca falla: sin fila o con error devuelve una lista vacía y la tienda
+// usa sus imágenes de respaldo.
+async function getHero(req, res) {
+  try {
+    const [rows] = await sequelize.query(
+      `SELECT value_json FROM shop_settings WHERE \`key\`='hero' LIMIT 1`
+    );
+    const slides = slidesPublicos(rows?.[0]?.value_json ?? null, new Date());
+    return res.json({ ok: true, slides });
+  } catch (e) {
+    return res.json({ ok: true, slides: [] });
+  }
+}
+
+module.exports = { getPaymentsConfig, getHero };

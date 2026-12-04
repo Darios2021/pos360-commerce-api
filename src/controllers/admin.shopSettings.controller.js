@@ -13,6 +13,7 @@
 // - updated_by puede no existir => reintenta sin esa columna para no romper producción.
 
 const { sequelize } = require("../models");
+const { validarHero } = require("../services/shopHero.service");
 
 const ALLOWED_KEYS = new Set([
   "orders",
@@ -24,6 +25,8 @@ const ALLOWED_KEYS = new Set([
   // Parámetros de precios del negocio (IIBB, recargo sobre la ganancia y
   // reparto franquicia/local). Los usan el reporte de ganancia y el alta.
   "precios",
+  // Banner principal de la tienda: { slides: [...] }. Ver services/shopHero.service.js.
+  "hero",
 ]);
 
 function cleanKey(k) {
@@ -47,6 +50,8 @@ function getDefaultValueByKey(key) {
   switch (key) {
     case "precios":
       return { iibb: 3.5, recargo: 11, franquicia: 60 };
+    case "hero":
+      return { slides: [] };
     case "fiscal":
       return {
         enabled: false,
@@ -126,7 +131,23 @@ async function putSetting(req, res) {
     });
   }
 
-  const value = safeJson(req.body?.value ?? req.body ?? {});
+  let value = safeJson(req.body?.value ?? req.body ?? {});
+
+  // hero: se valida entero; un envío roto se rechaza y no pisa lo guardado.
+  if (key === "hero") {
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const r = validarHero("value" in body ? body.value : body);
+    if (!r.ok) {
+      return res.status(400).json({
+        ok: false,
+        code: "HERO_INVALIDO",
+        message: r.errors[0] || "Datos inválidos.",
+        errors: r.errors,
+      });
+    }
+    value = r.value;
+  }
+
   await ensureDefaultRow(key);
 
   const updatedBy = req?.usuario?.id || req?.user?.id || req?.auth?.id || null;

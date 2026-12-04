@@ -27,6 +27,7 @@
 const crypto = require("crypto");
 const { Sequelize } = require("sequelize");
 const { ProductImage, sequelize } = require("../models");
+const { heroUsaArchivo } = require("../services/shopHero.service");
 const AWS = require("aws-sdk");
 const sharp = require("sharp");
 
@@ -689,6 +690,23 @@ exports.removeById = async (req, res) => {
         used_count: used,
         filename: baseWebpFilename,
       });
+    }
+
+    // Banner principal de la tienda (shop_settings.hero): tampoco se borra.
+    try {
+      const [heroRows] = await sequelize.query(
+        "SELECT value_json FROM shop_settings WHERE `key`='hero' LIMIT 1"
+      );
+      if (heroUsaArchivo(heroRows?.[0]?.value_json ?? null, baseWebpFilename)) {
+        return res.status(409).json({
+          ok: false,
+          message: "No se puede eliminar: la imagen está en el banner principal de la tienda",
+          used_count: 1,
+          filename: baseWebpFilename,
+        });
+      }
+    } catch (_) {
+      // sin tabla o sin fila: no bloquea
     }
 
     const s3 = s3Client();

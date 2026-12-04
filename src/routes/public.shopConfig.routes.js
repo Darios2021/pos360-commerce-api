@@ -13,7 +13,10 @@ function mustFn(fn, name) {
 }
 
 mustFn(ctrl.getPaymentsConfig, "getPaymentsConfig");
+mustFn(ctrl.getHero, "getHero");
 
 router.get("/shop/payment-config", ctrl.getPaymentsConfig);
+// Banner principal de la home (slides activos y vigentes)
+router.get("/shop/hero", ctrl.getHero);
 
 module.exports = router;
