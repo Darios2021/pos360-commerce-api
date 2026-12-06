@@ -241,6 +241,9 @@ const publicLinksRoutes = loadRoute("./publicLinks.routes", { optional: true });
 // Instagram Graph (opcional)
 const publicInstagramRoutes = loadRoute("./publicInstagram.routes", { optional: true });
 
+// Papá Noel que habla: signed URL de ElevenLabs con límite por IP (opcional, sin DB)
+const publicPapaNoelRoutes = loadRoute("./public.papaNoel.routes", { optional: true });
+
 // =========================
 // Protected (operación)
 // =========================
@@ -342,6 +345,7 @@ if (paymentMethodRoutes) safeUse("/public", paymentMethodRoutes);
 
 if (publicLinksRoutes) safeUse("/public", publicLinksRoutes);
 if (publicInstagramRoutes) safeUse("/public", publicInstagramRoutes);
+if (publicPapaNoelRoutes) safeUse("/public/papa-noel", publicPapaNoelRoutes);
 
 // Ecommerce
 safeUse("/ecom", ecomCheckoutRoutes);
