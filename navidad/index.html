@@ -588,6 +588,7 @@ function atender() {
   sonidoLlamada("conectado", false, 0.7).play().catch(() => {});
   llamada.afuera.pause(); bajarPrevia();
   pantallaLlamada("en-llamada", "En llamada");
+  arrancarMovimiento();
   enCharla = true; fondoBajo(false);
   llamada.inicio = Date.now();
   $("cabecera").classList.add("on");
@@ -616,6 +617,7 @@ function finLlamada(texto = "Llamada finalizada", espera = 2600) {
   llamada.ring.pause();
   if (estabaEnLlamada) sonidoLlamada("colgar", false, 0.7).play().catch(() => {});
   clearInterval(llamada.reloj);
+  pararMovimiento();
   apagarCamara();
   $("cabecera").classList.remove("on");
   if (fondo.ctx) fondo.bus.gain.setTargetAtTime(0, fondo.ctx.currentTime, 0.4); // el taller se apaga al colgar
@@ -629,6 +631,57 @@ function finLlamada(texto = "Llamada finalizada", espera = 2600) {
   if (sonidoPrevia) previaSuena(true);
   setTimeout(() => { if (llamada.estado === "fin") pantallaLlamada("inicio", ""); }, espera);
 }
+
+// ---------- Ruido de los movimientos de Papá Noel ----------
+// LemonSlice no avisa cuándo se mueve: se mide en el video. Se compara cada cuadro con el anterior,
+// solo en el cuerpo y los brazos (sin la cara, para que la boca al hablar no cuente), y cuando el
+// movimiento pasa el piso de ruido suena la ropa, el cinturón o la silla, más fuerte cuanto más se mueve.
+// Suena por elementos <audio> (no Web Audio): así la cancelación de eco de Chrome lo saca del micrófono.
+const FOLEY = { chico: ["roce3", "roce1", "roce4"], medio: ["roce2", "roce1", "cuero1"], grande: ["cuero2", "silla", "roce2"] };
+const foleyPool = {};
+for (const n of new Set(Object.values(FOLEY).flat())) foleyPool[n] = [0, 1].map(() => { const a = new Audio("./foley/" + n + ".mp3"); a.preload = "auto"; return a; });
+const mov = { cv: null, g: null, prev: null, piso: 0, ultimo: 0, timer: 0, debug: false };
+function tocarFoley(tipo, vol) {
+  const lista = FOLEY[tipo], n = lista[Math.floor(Math.random() * lista.length)];
+  const a = foleyPool[n].find((x) => x.paused) || foleyPool[n][0];
+  a.currentTime = 0; a.volume = Math.min(1, vol); a.playbackRate = 0.92 + Math.random() * 0.16; a.play().catch(() => {});
+}
+function medirMovimiento() {
+  const v = $("video");
+  if (!v.videoWidth || llamada.estado !== "en-llamada") return;
+  if (!mov.cv) { mov.cv = document.createElement("canvas"); mov.cv.width = 48; mov.cv.height = 30; mov.g = mov.cv.getContext("2d", { willReadFrequently: true }); }
+  const W = v.videoWidth, H = v.videoHeight;
+  // Cuerpo y brazos: de 42% a 100% de alto, todo el ancho útil (la cara queda arriba).
+  mov.g.drawImage(v, W * 0.04, H * 0.42, W * 0.92, H * 0.58, 0, 0, 48, 30);
+  const d = mov.g.getImageData(0, 0, 48, 30).data;
+  const gris = new Float32Array(48 * 30);
+  for (let i = 0; i < gris.length; i++) gris[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  if (mov.prev) {
+    let suma = 0;
+    for (let i = 0; i < gris.length; i++) suma += Math.abs(gris[i] - mov.prev[i]);
+    const m = suma / gris.length;
+    // Piso de ruido que se adapta: baja rápido, sube despacio.
+    mov.piso = mov.piso ? (m < mov.piso ? mov.piso * 0.8 + m * 0.2 : mov.piso * 0.995 + m * 0.005) : m;
+    const k = m / Math.max(mov.piso, 0.6);
+    if (mov.debug) (window.__mov ||= []).push([+m.toFixed(2), +mov.piso.toFixed(2), +k.toFixed(1)]);
+    const ahora = performance.now();
+    if (k > 2.6 && m > 1.8 && ahora - mov.ultimo > 1100) {
+      mov.ultimo = ahora;
+      const tipo = k > 6 ? "grande" : k > 3.6 ? "medio" : "chico";
+      tocarFoley(tipo, 0.18 + Math.min(k, 9) * 0.045);
+      if (mov.debug) (window.__foley ||= []).push(tipo);
+    }
+  }
+  mov.prev = gris;
+}
+function arrancarMovimiento() { clearInterval(mov.timer); mov.prev = null; mov.piso = 0; mov.timer = setInterval(medirMovimiento, 90); }
+function pararMovimiento() { clearInterval(mov.timer); mov.timer = 0; }
+window.verMovimiento = (on = true) => { mov.debug = on; };
+// Prueba sin LemonSlice: pasa un video cualquiera por el detector. probarMovimiento("./eventos/duende.mp4")
+window.probarMovimiento = (src) => {
+  const v = $("video"); v.srcObject = null; v.src = src; v.loop = true; v.muted = true; v.play();
+  mov.debug = true; llamada.estado = "en-llamada"; arrancarMovimiento();
+}; // prueba: verMovimiento() muestra los valores en la consola
 
 // ---------- Croma: saca el verde del video y deja ver la sala ----------
 const VERDE = [1 / 255, 173 / 255, 66 / 255];

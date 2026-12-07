@@ -67,8 +67,9 @@ async function crearAvatar() {
       audio_sample_rate: 16000,
       idle_timeout: 30,
       response_done_timeout: 1,
-      agent_prompt: "a very jolly and expressive Santa Claus talking to a child: big warm smile, lively eyebrows, cheerful eyes, nodding, laughing ho ho ho, animated hand and arm gestures",
-      agent_idle_prompt: "a cheerful Santa Claus listening to a child with curiosity: soft smile, relaxed eyes, nodding, tilting his head, small happy movements",
+      // Movimientos de persona real: respiración, hombros, manos, inclinarse a la cámara. Sin gestos de dibujo animado.
+      agent_prompt: "a real jolly Santa Claus on a live video call with a child, moving exactly like a real person filmed by a webcam: natural breathing that moves his chest and shoulders, leaning slightly toward the camera when he gets excited, both gloved hands gesturing naturally and resting back on his round belly, patting his belly when he laughs, his body shaking a little with laughter, small nods and head tilts, natural blinking, warm eyes looking at the camera, smooth believable weight shifts, never robotic or repetitive",
+      agent_idle_prompt: "a real Santa Claus listening carefully on a live video call: calm visible breathing, chest rising and falling, small natural posture shifts in his chair, hands resting on his belly with tiny finger movements, gentle nods, occasional head tilt, natural blinking, warm attentive smile, subtle realistic movement",
       livekit_properties: { livekit_url: process.env.LIVEKIT_URL, livekit_token: tokenLiveKit("papa-noel-avatar", sala, true) },
     }),
   }, 30000);
