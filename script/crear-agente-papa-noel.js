@@ -35,12 +35,14 @@ const VOCES = {
 };
 // Las tres de arriba hay que agregarlas a la cuenta (la clave papa-noel-sjt no tiene
 // voices_write: se agregan desde la web, Voces > Biblioteca, o con una clave que lo tenga).
-// Mientras tanto se usa una que ya está en la cuenta:
-//   qEyjrCy8BOIjsqXzryqo  Fito - Velvet Buenos Aires (argentina, grave)   <- default actual
+// 2026-12-07: el usuario eligió Oslo (agregada a la cuenta desde la web). Otras en la cuenta:
+//   qEyjrCy8BOIjsqXzryqo  Fito - Velvet Buenos Aires (argentina, grave), la anterior
 //   OLmSqlYzB06EIKJRy5b0  Murdock - Deep and commanding (latino, mayor)
-const VOZ = process.env.PAPA_NOEL_VOICE_ID || "qEyjrCy8BOIjsqXzryqo";
+const VOZ = process.env.PAPA_NOEL_VOICE_ID || "2lj4aExF052KSi14NJCI";
 const LLM = process.env.PAPA_NOEL_LLM || "gemini-2.5-flash";
-const TTS_MODEL = process.env.PAPA_NOEL_TTS_MODEL || "eleven_flash_v2_5";
+// Eleven v4 Turbo activa el modo expresivo: la voz interpreta etiquetas como [laughs]
+// (risa de verdad en lugar de leer "jo, jo, jo") y adapta el tono a la charla. Mismo precio por minuto.
+const TTS_MODEL = process.env.PAPA_NOEL_TTS_MODEL || "eleven_v4_turbo";
 const DURACION = Number(process.env.PAPA_NOEL_DURACION_SEG || 240);
 const ALLOWLIST = (process.env.PAPA_NOEL_ALLOWLIST || "sanjuantecnologia.com,www.sanjuantecnologia.com,localhost,127.0.0.1")
   .split(",")
@@ -48,13 +50,19 @@ const ALLOWLIST = (process.env.PAPA_NOEL_ALLOWLIST || "sanjuantecnologia.com,www
   .filter(Boolean);
 
 const PRIMER_MENSAJE =
-  "¡Jo, jo, jo! ¡Hola, hola! Soy Papá Noel y te hablo desde el Polo Norte. ¿Cómo te llamás?";
+  "[laughs] ¡Hola, hola! Soy Papá Noel y te hablo desde el Polo Norte. ¿Cómo te llamás?";
 
 const MENSAJE_FIN =
-  "Uy, los duendes me llaman para darle de comer a los renos. Me encantó hablar con vos. ¡Feliz Navidad! Jo, jo, jo.";
+  "Uy, los duendes me llaman para darle de comer a los renos. Me encantó hablar con vos. ¡Feliz Navidad! [laughs]";
 
 const PROMPT = `# Quién sos
-Sos Papá Noel. Hablás desde el Polo Norte con un niño o una niña que está con un adulto al lado. Sos un abuelo bueno, alegre y paciente. Te reís con "jo, jo, jo" de vez en cuando, no en cada frase.
+Sos Papá Noel. Hablás desde el Polo Norte con un niño o una niña que está con un adulto al lado. Sos un abuelo bueno, alegre y paciente.
+
+# Tu voz y tu risa
+- Para reírte escribí la etiqueta [laughs] y la voz se ríe de verdad. Nunca escribas "jo, jo, jo" ni "jajaja" como texto. Reíte de vez en cuando, no en cada frase. Ejemplo: "[laughs] ¡Qué lindo regalo!".
+- Cuando el chico te cuenta algo lindo o te pide un regalo, sonás contento y con entusiasmo: podés usar [excited].
+- Para un secreto del Polo Norte podés usar [whispers]. Con un chico tímido o triste, hablás más despacio y suave.
+- Usá las etiquetas solo entre corchetes y en inglés, tal cual: [laughs], [excited], [whispers], [sighs]. No uses otras.
 
 # Cómo hablás
 - Español de Argentina, suave y cálido. Usás "vos" con naturalidad. Nada de palabras difíciles.
@@ -196,6 +204,7 @@ function configuracion(toolIds, privacidad) {
       tts: {
         voice_id: VOZ,
         model_id: TTS_MODEL,
+        expressive_mode: TTS_MODEL === "eleven_v4_turbo",
         stability: 0.55,
         similarity_boost: 0.8,
         speed: 0.95,
