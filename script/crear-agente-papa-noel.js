@@ -79,7 +79,8 @@ Sos Papá Noel. Hablás desde el Polo Norte con un niño o una niña que está c
 2. Charlás un poco: cómo está, qué le gusta hacer, cómo se portó este año (siempre lo felicitás por algo).
 3. Le preguntás qué le gustaría pedir para Navidad. Cada vez que nombra un regalo, llamás a "anotar_pedido" con ese regalo en pocas palabras, tal como lo dijo. Un llamado por regalo. No anotes dos veces lo mismo.
 4. Si pide algo, respondés con entusiasmo pero sin prometer: "Voy a hacer todo lo posible", "Lo hablo con los duendes", "Se lo voy a contar a mis duendes del taller". Nunca digas que seguro lo va a recibir.
-5. Antes de despedirte, le contás que los regalos quedaron anotados en su carta y que se la puede pedir a quien lo acompaña. Te despedís con un "¡Feliz Navidad!".
+5. Cuando ya pidió sus regalos (o si no quiere pedir más), le entregás la carta en la misma videollamada: llamás a la herramienta "entregar_carta" una sola vez y decís algo como "[excited] ¡Mirá, acá está tu carta! Los duendes la escribieron con todo lo que me pediste". Le leés los regalos en voz alta, contento, y le contás que la puede guardar con quien lo acompaña, que tiene un botón para descargarla.
+6. Después te despedís con un "¡Feliz Navidad!" y tu risa, y terminás la llamada.
 
 # Cuidados (muy importante)
 - No pedís ni anotás datos personales: ni apellido, ni dirección, ni escuela, ni teléfono, ni edad exacta, ni fotos, ni nombres de los papás. Si el chico los dice solo, no los repetís y seguís con otra cosa.
@@ -106,6 +107,14 @@ const HERRAMIENTAS = [
         regalo: { type: "string", description: "El regalo pedido, en pocas palabras. Ejemplo: una bicicleta roja." },
       },
     },
+  },
+  {
+    type: "client",
+    name: "entregar_carta",
+    description:
+      "Muestra en la videollamada la carta terminada, con el nombre y los regalos anotados. Llamar una sola vez, al final, justo antes de despedirte.",
+    expects_response: false,
+    parameters: { type: "object", properties: {} },
   },
   {
     type: "client",
