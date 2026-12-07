@@ -7,8 +7,7 @@
 // Variables (se leen en cada pedido, ninguna es obligatoria para arrancar la API):
 //   ELEVENLABS_API_KEY        clave con permiso de Agents (convai)
 //   ELEVENLABS_AGENT_ID       agente creado con script/crear-agente-papa-noel.js
-//   PAPA_NOEL_POR_IP_HORA     conversaciones por IP por hora (default 3)
-//   PAPA_NOEL_POR_IP_DIA      conversaciones por IP por día (default 6)
+//   (sin tope por IP desde 2026-12-07: PAPA_NOEL_POR_IP_* ya no se usan)
 //   PAPA_NOEL_MAX_DIA         tope global por día, todas las IP (default 40)
 //   PAPA_NOEL_PROXIES         saltos de proxy delante de la API (default 2:
 //                             nginx de CapRover + pos360-edge)
@@ -66,13 +65,7 @@ function revisarLimite(ip, ahora = Date.now()) {
   if (global.length >= maxDia) {
     return { motivo: "tope_global", reintentarEnSeg: Math.ceil((global[0] + DIA - ahora) / 1000) };
   }
-  const ultimaHora = lista.filter((t) => ahora - t < HORA);
-  if (ultimaHora.length >= num("PAPA_NOEL_POR_IP_HORA", 3)) {
-    return { motivo: "tope_ip_hora", reintentarEnSeg: Math.ceil((ultimaHora[0] + HORA - ahora) / 1000) };
-  }
-  if (lista.length >= num("PAPA_NOEL_POR_IP_DIA", 6)) {
-    return { motivo: "tope_ip_dia", reintentarEnSeg: Math.ceil((lista[0] + DIA - ahora) / 1000) };
-  }
+  // Sin tope por IP (pedido del usuario, 2026-12-07): solo el tope global del día.
   return null;
 }
 

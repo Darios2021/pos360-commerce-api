@@ -2,8 +2,8 @@
 // Se monta en /api/v1/public/papa-noel
 //
 //   GET  /estado   -> { ok, disponible }   (la página decide si muestra el botón)
-//   POST /sesion   -> { ok, signedUrl }    (una por conversación, con límite por IP)
-//   POST /llamada  -> { ok, voz:{signedUrl}, avatar:{...}, ticket }  videollamada de /navidad, mismo límite por IP
+//   POST /sesion   -> { ok, signedUrl }    (una por conversación, con tope global)
+//   POST /llamada  -> { ok, voz:{signedUrl}, avatar:{...}, ticket }  videollamada de /navidad, sin tope por IP
 //   POST /saludo   { ticket, nombre } -> { ok, voces:[mp3 base64] }  duendes que saludan, 3 por llamada
 //
 // Sin base de datos: no guarda audio, texto ni nombres.
