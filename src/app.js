@@ -168,7 +168,8 @@ function createApp() {
 
     console.log(`➡️ ${req.method} ${req.originalUrl}`);
     if (q) console.log("   query:", q);
-    if (b) console.log("   body:", b);
+    // Papá Noel: el cuerpo puede traer el nombre de un chico, no se registra.
+    if (b && !req.originalUrl.includes("/papa-noel/")) console.log("   body:", b);
 
     res.on("finish", () => {
       const ms = Date.now() - started;
@@ -248,6 +249,10 @@ function createApp() {
     console.error("   keys:", v1Routes && typeof v1Routes === "object" ? Object.keys(v1Routes) : null);
     throw new Error("INVALID_V1_ROUTES_EXPORT");
   }
+
+  // Videollamada con Papá Noel: página estática en /navidad/ (el edge la reenvía).
+  app.get("/navidad", (req, res, next) => (req.path === "/navidad" ? res.redirect(301, "/navidad/") : next()));
+  app.use("/navidad", express.static(path.join(__dirname, "..", "navidad"), { maxAge: "1h", etag: true }));
 
   app.use("/api/v1", v1Routes);
   app.use("/", v1Routes);

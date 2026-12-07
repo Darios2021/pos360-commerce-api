@@ -44,7 +44,7 @@ const LLM = process.env.PAPA_NOEL_LLM || "gemini-2.5-flash";
 // (risa de verdad en lugar de leer "jo, jo, jo") y adapta el tono a la charla. Mismo precio por minuto.
 const TTS_MODEL = process.env.PAPA_NOEL_TTS_MODEL || "eleven_v4_turbo";
 const DURACION = Number(process.env.PAPA_NOEL_DURACION_SEG || 240);
-const ALLOWLIST = (process.env.PAPA_NOEL_ALLOWLIST || "sanjuantecnologia.com,www.sanjuantecnologia.com,localhost,127.0.0.1")
+const ALLOWLIST = (process.env.PAPA_NOEL_ALLOWLIST || "sanjuantecnologia.com,www.sanjuantecnologia.com")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
