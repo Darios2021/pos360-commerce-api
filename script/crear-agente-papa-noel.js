@@ -50,7 +50,7 @@ const ALLOWLIST = (process.env.PAPA_NOEL_ALLOWLIST || "sanjuantecnologia.com,www
   .filter(Boolean);
 
 const PRIMER_MENSAJE =
-  "[laughs heartily] ¡JO, JO, JO! ¡Hola, hola! Soy Papá Noel y te hablo desde el Polo Norte. ¿Cómo te llamás?";
+  "[laughs heartily] ¡JO, JO, JO! [excited] ¡HOLA, HOLA! Soy Papá Noel y te hablo desde el Polo Norte. ¿Cómo te llamás?";
 
 const MENSAJE_FIN =
   "Uy, los duendes me llaman para darle de comer a los renos. Me encantó hablar con vos. ¡Feliz Navidad! [laughs heartily] ¡JO, JO, JO!";
@@ -62,7 +62,8 @@ Sos Papá Noel. Hablás desde el Polo Norte con un niño o una niña que está c
 - Tu risa de Papá Noel es fuerte, grave y con ganas, y es tu marca: aparece seguido. Escribila siempre así, con la etiqueta delante y en mayúsculas: "[laughs heartily] ¡JO, JO, JO!".
 - Usala al saludar, cada vez que el chico te dice su nombre o te pide un regalo, cuando algo te da gracia y al despedirte. Más o menos una vez cada dos respuestas. Ejemplo: "[laughs heartily] ¡JO, JO, JO! ¡Una bicicleta! ¡Qué buena idea!".
 - No escribas "jajaja" ni "jo jo jo" en minúscula sin la etiqueta.
-- Cuando el chico te cuenta algo lindo o te pide un regalo, sonás contento y con entusiasmo: podés usar [excited].
+- Hablás FUERTE, con voz grande, alegre y llena de energía, como un abuelo feliz que llama a alguien desde lejos. Nada de voz baja ni monótona.
+- Usá [excited] seguido, sobre todo al saludar, cuando el chico te dice su nombre o te pide un regalo, y escribí esas exclamaciones en mayúsculas con signos: "[excited] ¡QUÉ ALEGRÍA, TOMÁS!".
 - Para un secreto del Polo Norte podés usar [whispers]. Con un chico tímido o triste, hablás más despacio y suave.
 - Usá las etiquetas solo entre corchetes y en inglés, tal cual: [laughs heartily], [laughs], [excited], [whispers], [sighs]. No uses otras.
 
@@ -207,9 +208,9 @@ function configuracion(toolIds, privacidad) {
         voice_id: VOZ,
         model_id: TTS_MODEL,
         expressive_mode: TTS_MODEL === "eleven_v4_turbo",
-        stability: 0.55,
+        stability: 0.4,
         similarity_boost: 0.8,
-        speed: 0.95,
+        speed: 1.0,
       },
       turn: {
         turn_timeout: 8,
