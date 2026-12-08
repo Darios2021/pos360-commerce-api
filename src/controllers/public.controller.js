@@ -9,6 +9,7 @@
 
 const { sequelize } = require("../models");
 const PublicService = require("../services/public.service");
+const { CON_IMAGEN_VC } = PublicService;
 
 // =====================
 // Helpers
@@ -149,11 +150,12 @@ async function getProductInternal({ branch_id, product_id }) {
   if (bid) {
     const [rows] = await sequelize.query(
       `
-      SELECT *
-      FROM v_public_catalog
-      WHERE is_active = 1
-        AND branch_id = :branch_id
-        AND product_id = :product_id
+      SELECT vc.*
+      FROM v_public_catalog vc
+      WHERE vc.is_active = 1
+        AND vc.branch_id = :branch_id
+        AND vc.product_id = :product_id
+        AND ${CON_IMAGEN_VC}
       LIMIT 1
       `,
       { replacements: { branch_id: bid, product_id: pid } }
@@ -172,6 +174,7 @@ async function getProductInternal({ branch_id, product_id }) {
        AND b.is_active = 1
       WHERE vc.is_active = 1
         AND vc.product_id = :product_id
+        AND ${CON_IMAGEN_VC}
       ORDER BY (vc.branch_id = 1) DESC, vc.branch_id ASC
       LIMIT 1
       `,

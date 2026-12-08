@@ -40,6 +40,7 @@ const FILTERABLE_ATTRIBUTES = [
   "brand",
   "brand_lower",
   "is_active",
+  "has_image",
   "price",
 ];
 
@@ -171,6 +172,12 @@ async function initIndex() {
     });
 
     console.log("✅ [Meilisearch] Índice configurado:", INDEX_NAME);
+
+    // Los documentos indexados antes de has_image no lo traen y la tienda
+    // los filtraria a todos: se reindexa una vez al arrancar.
+    triggerFullReindex().catch((e) =>
+      console.warn("⚠️  [Meilisearch] reindex al arrancar falló:", e.message)
+    );
   } catch (e) {
     console.warn("⚠️  [Meilisearch] No se pudo inicializar el índice:", e.message);
   }
@@ -206,6 +213,7 @@ function buildDocument(row) {
     price: Number(row.price || 0),
     price_list: Number(row.price_list || 0),
     is_active: Number(row.is_active ?? 1),
+    has_image: Number(row.has_image ?? 0) > 0 ? 1 : 0,
     is_new: Number(row.is_new ?? 0),
     is_promo: Number(row.is_promo ?? 0),
     branch_ids,
@@ -236,6 +244,10 @@ async function fetchProductRows(productId = null) {
       p.price,
       p.price_list,
       p.is_active,
+      (
+        SELECT COUNT(*) FROM product_images pi_r
+        WHERE pi_r.product_id = p.id AND TRIM(COALESCE(pi_r.url, '')) <> ''
+      )                 AS has_image,
       p.is_new,
       p.is_promo,
       p.updated_at,
@@ -330,12 +342,14 @@ async function searchCatalog({
   sort = "",
   page = 1,
   limit = 24,
+  require_image = false,
 }) {
   const index = getIndex();
   if (!index) throw new Error("Meilisearch not configured");
 
   const filters = [`branch_ids = ${Number(branch_id)}`, "is_active = 1"];
 
+  if (require_image) filters.push("has_image = 1");
   if (category_id) filters.push(`category_id = ${Number(category_id)}`);
 
   if (brands.length) {
@@ -415,12 +429,12 @@ async function searchCatalog({
 
 // ─── Sugerencias (autocomplete) ───────────────────────────────────────────────
 
-async function searchSuggestions({ branch_id, q, limit = 8 }) {
+async function searchSuggestions({ branch_id, q, limit = 8, require_image = false }) {
   const index = getIndex();
   if (!index) throw new Error("Meilisearch not configured");
 
   const result = await index.search(q, {
-    filter: [`branch_ids = ${Number(branch_id)}`, "is_active = 1"].join(" AND "),
+    filter: [`branch_ids = ${Number(branch_id)}`, "is_active = 1", ...(require_image ? ["has_image = 1"] : [])].join(" AND "),
     limit: Math.min(15, Math.max(1, Number(limit))),
     matchingStrategy: "last",
     attributesToRetrieve: [

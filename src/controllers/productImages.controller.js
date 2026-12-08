@@ -11,6 +11,12 @@ const AWS = require("aws-sdk");
 const crypto = require("crypto");
 const sharp = require("sharp");
 const { ProductImage } = require("../models");
+const searchService = require("../services/search.service");
+
+// Reindexa el producto en Meilisearch: has_image decide si sale en la tienda.
+function syncBusqueda(productId) {
+  searchService.syncProduct(productId).catch(() => {});
+}
 
 /* =====================
    Helpers básicos
@@ -210,6 +216,8 @@ async function upload(req, res) {
       results.push(img);
     }
 
+    if (results.length) syncBusqueda(productId);
+
     return res.status(201).json({
       ok: true,
       uploaded: results.length,
@@ -300,6 +308,7 @@ async function remove(req, res, next) {
     }
 
     await img.destroy();
+    syncBusqueda(productId);
     return res.json({ ok: true, message: "Imagen eliminada" });
   } catch (e) {
     next(e);

@@ -14,6 +14,15 @@
 const { sequelize } = require("../models");
 const searchService = require("./search.service");
 
+// Regla de la tienda (2026-12-08, pedido del usuario): ningun producto es
+// publico si no tiene al menos una imagen. Se aplica en cada consulta publica
+// (catalogo, sugerencias, detalle); el POS y el backoffice no la usan.
+const CON_IMAGEN_VC = `EXISTS (
+  SELECT 1 FROM product_images pi_r
+  WHERE pi_r.product_id = vc.product_id
+    AND TRIM(COALESCE(pi_r.url, '')) <> ''
+)`;
+
 const ESC = "!";
 function escLike(s) {
   return String(s ?? "").replace(/[!%_]/g, (m) => ESC + m);
@@ -182,6 +191,8 @@ async function getStockByBranchMap(productIds = []) {
 }
 
 module.exports = {
+  CON_IMAGEN_VC,
+
   async listCategories() {
     const [rows] = await sequelize.query(`
       SELECT id, name, parent_id
@@ -253,7 +264,7 @@ module.exports = {
         };
 
         const originalQ = String(params.search).trim();
-        let msResult = await searchService.searchCatalog({ ...baseParams, q: originalQ });
+        let msResult = await searchService.searchCatalog({ ...baseParams, q: originalQ, require_image: true });
         let usedQ = originalQ;
 
         // ── Multi-pass: si 0 resultados, reducir la query palabra a palabra ──
@@ -265,7 +276,7 @@ module.exports = {
             // probar quitando de atrás hacia adelante
             const reducedQ = words.slice(0, words.length - drop).join(" ");
             if (reducedQ.length < 2) break;
-            const retry = await searchService.searchCatalog({ ...baseParams, q: reducedQ, page: 1 });
+            const retry = await searchService.searchCatalog({ ...baseParams, q: reducedQ, page: 1, require_image: true });
             if (retry.total > 0) {
               msResult = retry;
               usedQ = reducedQ;
@@ -345,7 +356,7 @@ module.exports = {
     const promoModeFilter = String(promo || "").toLowerCase().trim();
     const isPromoQuery = promoModeFilter === "active" || promoModeFilter === "any";
 
-    const where = ["vc.is_active = 1"];
+    const where = ["vc.is_active = 1", CON_IMAGEN_VC];
     if (!isPromoQuery) where.unshift("vc.branch_id = :branch_id");
 
     const lim = Math.min(100, Math.max(1, toInt(limit, 24)));
@@ -604,6 +615,7 @@ module.exports = {
           branch_id: toInt(branch_id),
           q: qq,
           limit: Math.min(15, Math.max(1, toInt(limit, 8))),
+          require_image: true,
         });
       } catch (e) {
         console.warn("⚠️  [Meilisearch] listSuggestions falló, usando MySQL:", e.message);
@@ -632,7 +644,7 @@ module.exports = {
     const qq = String(q || "").trim().toLowerCase();
     if (!qq.length) return [];
 
-    const where = ["vc.branch_id = :branch_id", "vc.is_active = 1"];
+    const where = ["vc.branch_id = :branch_id", "vc.is_active = 1", CON_IMAGEN_VC];
 
     const repl = {
       branch_id: toInt(branch_id),
@@ -691,10 +703,12 @@ module.exports = {
 
     const [rows] = await sequelize.query(
       `
-      SELECT *
-      FROM v_public_catalog
-      WHERE branch_id = :branch_id
-        AND product_id = :product_id
+      SELECT vc.*
+      FROM v_public_catalog vc
+      WHERE vc.branch_id = :branch_id
+        AND vc.product_id = :product_id
+        AND vc.is_active = 1
+        AND ${CON_IMAGEN_VC}
       LIMIT 1
       `,
       { replacements: { branch_id: bid, product_id: pid } }

@@ -2,6 +2,7 @@ const AWS = require("aws-sdk");
 const crypto = require("crypto");
 const path = require("path");
 const { ProductImage } = require("../models");
+const searchService = require("../services/search.service");
 
 function mustEnv(name) {
   const v = process.env[name];
@@ -73,6 +74,7 @@ exports.upload = async (req, res, next) => {
     });
 
     console.log("✅ Subida exitosa. Imagen ID:", img.id);
+    searchService.syncProduct(Number(productId)).catch(() => {});
     res.status(201).json({ ok: true, item: img });
 
   } catch (e) {
