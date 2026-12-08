@@ -63,4 +63,8 @@ router.get("/products/:id", PublicController.getProduct);
 // ✅ Media pública para ProductCard (NO branch_id)
 router.get("/products/:id/media", PublicController.getProductMedia);
 
+// Imagen JPG 1200x630 para compartir (og:image del edge)
+const { getProductOgImage } = require("../controllers/publicOgImage.controller");
+router.get("/products/:id/og.jpg", getProductOgImage);
+
 module.exports = router;
